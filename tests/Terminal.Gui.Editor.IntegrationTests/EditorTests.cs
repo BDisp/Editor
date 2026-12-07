@@ -104,6 +104,18 @@ public class EditorTests
     }
 
     [Fact]
+    public async Task CursorDown_AtWideGraphemeMidpoint_LandsAfterGrapheme ()
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("abc\na😀b"));
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.CaretOffset = 2;
+
+        fx.Injector.InjectKey (Key.CursorDown, Direct);
+
+        Assert.Equal ("abc\na😀".Length, fx.Top.Editor.CaretOffset);
+    }
+
+    [Fact]
     public async Task CursorDown_PreservesVirtualColumn_AcrossThreeIntermediateShortLines ()
     {
         // Regression guard for MoveCaretVertically's sticky-column path: the virtual column

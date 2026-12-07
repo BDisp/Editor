@@ -52,7 +52,8 @@ public class VisualLineBuilderTests
     {
         CellVisualLine line = Build (text);
 
-        Assert.Equal (1, line.GetRelativeOffset (2));
+        Assert.Equal (1, line.GetRelativeOffset (2, false));
+        Assert.Equal (text.Length, line.GetRelativeOffset (2));
         Assert.Equal (text.Length, line.GetRelativeOffset (2, true));
     }
 

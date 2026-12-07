@@ -48,7 +48,12 @@ public sealed class CellVisualLine (DocumentLine documentLine)
         return VisualLength;
     }
 
-    public int GetRelativeOffset (int visualColumn, bool preferTrailingAtMidpoint = false)
+    public int GetRelativeOffset (int visualColumn)
+    {
+        return GetRelativeOffset (visualColumn, preferTrailingAtMidpoint: true);
+    }
+
+    internal int GetRelativeOffset (int visualColumn, bool preferTrailingAtMidpoint)
     {
         var clamped = Math.Max (0, visualColumn);
 

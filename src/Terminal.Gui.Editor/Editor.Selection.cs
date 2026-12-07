@@ -1,5 +1,6 @@
 using Terminal.Gui.Editor.Document;
 using Terminal.Gui.Input;
+using Terminal.Gui.Text;
 
 namespace Terminal.Gui.Editor;
 
@@ -290,6 +291,15 @@ public partial class Editor
 
         if (wordOffset == _document.TextLength || !IsIdentifierWordCharAt (wordOffset))
         {
+            var graphemeLength = GetGraphemeLengthForward (originalOffset);
+
+            if (graphemeLength > 0 && _document.GetText (originalOffset, graphemeLength).GetColumns () > 1)
+            {
+                SelectRange (originalOffset, graphemeLength);
+
+                return;
+            }
+
             if (wordOffset == 0 || !IsIdentifierWordCharAt (wordOffset - 1))
             {
                 ClearSelection ();

@@ -306,6 +306,26 @@ public class EditorMouseTests
         Assert.False (fx.Top.Editor.HasSelection);
     }
 
+    [Theory]
+    [InlineData (1)]
+    [InlineData (2)]
+    public async Task DoubleClick_OnWideGrapheme_SelectsWholeGrapheme (int column)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("0😀3"));
+        fx.Top.Editor.SetFocus ();
+
+        fx.Injector.InjectMouse (
+            new Mouse
+            {
+                ScreenPosition = new Point (column, 0),
+                Flags = MouseFlags.LeftButtonDoubleClicked,
+                Timestamp = BaseTime
+            },
+            Direct);
+
+        Assert.Equal ("😀", fx.Top.Editor.SelectedText);
+    }
+
     [Fact]
     public async Task DoubleClick_Selects_Word_Under_Cursor ()
     {
