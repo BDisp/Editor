@@ -1339,7 +1339,8 @@ public partial class Editor : View
 
         var targetLine = Math.Clamp (GetCaretLineIndex () + delta, 0, _document!.LineCount - 1);
         DocumentLine line = _document!.GetLineByNumber (targetLine + 1);
-        var targetCol = GetOrBuildDefaultVisualLine (line).GetRelativeOffset (_virtualCaretColumn, preferTrailingAtMidpoint);
+        var targetCol = GetOrBuildDefaultVisualLine (line)
+            .GetRelativeOffset (_virtualCaretColumn, preferTrailingAtMidpoint);
 
         // resetVirtualColumn: false keeps the sticky column intact across vertical moves.
         SetCaretOffset (line.Offset + targetCol, false);
@@ -1362,7 +1363,8 @@ public partial class Editor : View
 
         var targetLineNumber = visibleLines[targetIndex];
         DocumentLine line = _document!.GetLineByNumber (targetLineNumber);
-        var targetCol = GetOrBuildDefaultVisualLine (line).GetRelativeOffset (_virtualCaretColumn, preferTrailingAtMidpoint);
+        var targetCol = GetOrBuildDefaultVisualLine (line)
+            .GetRelativeOffset (_virtualCaretColumn, preferTrailingAtMidpoint);
 
         SetCaretOffset (line.Offset + targetCol, false);
     }
@@ -1450,7 +1452,8 @@ public partial class Editor : View
             }
 
             DocumentLine line = _document.GetLineByNumber (visibleLines[targetIndex]);
-            targetOffset = line.Offset + GetOrBuildDefaultVisualLine (line).GetRelativeOffset (targetVisualColumn, false);
+            targetOffset = line.Offset +
+                           GetOrBuildDefaultVisualLine (line).GetRelativeOffset (targetVisualColumn, false);
 
             return true;
         }
@@ -1700,7 +1703,8 @@ public partial class Editor : View
     ///     without allocating a <see cref="TextDocument" />. Inverse of
     ///     <see cref="ComputeVisualColumnDirect" />.
     /// </summary>
-    private int ComputeRelativeOffsetDirect (string segmentText, int targetVisualColumn, bool preferTrailingAtMidpoint = false)
+    private int ComputeRelativeOffsetDirect (string segmentText, int targetVisualColumn,
+        bool preferTrailingAtMidpoint = false)
     {
         var visualCol = 0;
         var logicalCol = 0;
@@ -1722,7 +1726,8 @@ public partial class Editor : View
             if (visualCol + width > targetVisualColumn)
             {
                 if (preferTrailingAtMidpoint && grapheme != "\t"
-                    && targetVisualColumn - visualCol >= visualCol + width - targetVisualColumn)
+                                             && targetVisualColumn - visualCol >=
+                                             visualCol + width - targetVisualColumn)
                 {
                     return logicalCol + grapheme.Length;
                 }

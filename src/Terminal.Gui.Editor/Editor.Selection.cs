@@ -116,7 +116,7 @@ public partial class Editor
     private void ExtendCaretVertically (int delta)
     {
         (int start, int end) before = SelectionTupleWithEnsuredAnchor ();
-        MoveCaretVertically (delta, preferTrailingAtMidpoint: delta > 0);
+        MoveCaretVertically (delta, delta > 0);
         RaiseSelectionChangedIfMoved (before);
         SetNeedsDraw ();
     }

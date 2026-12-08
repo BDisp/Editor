@@ -50,7 +50,7 @@ public sealed class CellVisualLine (DocumentLine documentLine)
 
     public int GetRelativeOffset (int visualColumn)
     {
-        return GetRelativeOffset (visualColumn, preferTrailingAtMidpoint: true);
+        return GetRelativeOffset (visualColumn, true);
     }
 
     internal int GetRelativeOffset (int visualColumn, bool preferTrailingAtMidpoint)
