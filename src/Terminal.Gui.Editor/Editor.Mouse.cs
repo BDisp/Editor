@@ -272,50 +272,33 @@ public partial class Editor
         return line.Offset + offsetInLine;
     }
 
-    /// <summary>
-    ///     Builds a <see cref="CellVisualLine" /> for a single word-wrap segment of a document line.
-    ///     Used by the mouse-hit-testing path — only element geometry matters, not attributes.
-    /// </summary>
-    private CellVisualLine BuildVisualLineForSegment (DocumentLine documentLine, int segmentStartOffset,
-        string segmentText)
+    // Shared geometry for drawing and hit-testing wrapped segments.
+    private CellVisualLine BuildVisualLineForSegment (
+        DocumentLine documentLine,
+        int segmentStartOffset,
+        string segmentText,
+        Attribute attribute = default)
     {
         CellVisualLine visualLine = new (documentLine);
+        var documentOffset = documentLine.Offset + segmentStartOffset;
         var visualColumn = 0;
-        Attribute attr = default;
 
-        for (var i = 0; i < segmentText.Length; i++)
+        foreach (var grapheme in GraphemeHelper.GetGraphemes (segmentText))
         {
-            var documentOffset = documentLine.Offset + segmentStartOffset + i;
-
-            if (segmentText[i] == '\t')
+            if (grapheme == "\t")
             {
                 var width = VisualLineBuilder.GetTabExpansionWidth (visualColumn, IndentationSize);
-                visualLine.AddElement (new TabElement (documentOffset, visualColumn, width, false, attr));
+                visualLine.AddElement (new TabElement (documentOffset, visualColumn, width, ShowTabs, attribute));
                 visualColumn += width;
-            }
-            else if (segmentText[i] <= 127)
-            {
-                TextRunElement element = new (documentOffset, 1, visualColumn, segmentText.Substring (i, 1), attr);
-                visualLine.AddElement (element);
-                visualColumn += 1;
             }
             else
             {
-                var remaining = segmentText[i..];
-
-                foreach (var grapheme in GraphemeHelper.GetGraphemes (remaining))
-                {
-                    var gDocOffset = documentLine.Offset + segmentStartOffset + i;
-                    TextRunElement gElement = new (gDocOffset, grapheme.Length, visualColumn, grapheme, attr);
-                    visualLine.AddElement (gElement);
-                    visualColumn += gElement.VisualLength;
-                    i += grapheme.Length;
-                }
-
-                i--;
-
-                break;
+                TextRunElement element = new (documentOffset, grapheme.Length, visualColumn, grapheme, attribute);
+                visualLine.AddElement (element);
+                visualColumn += element.VisualLength;
             }
+
+            documentOffset += grapheme.Length;
         }
 
         return visualLine;

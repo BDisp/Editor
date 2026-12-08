@@ -151,6 +151,20 @@ public class EditorMouseTests
     }
 
     [Fact]
+    public async Task LeftClick_WithWordWrap_AccountsForTabAfterWideGrapheme ()
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("😀\tbc"));
+        fx.Top.Editor.WordWrap = true;
+        fx.Top.Editor.IndentationSize = 4;
+        fx.Top.Editor.SetFocus ();
+
+        // The emoji occupies columns 0–1 and the tab expands across columns 2–3.
+        InjectClick (fx, new Point (4, 0));
+
+        Assert.Equal ("😀\t".Length, fx.Top.Editor.CaretOffset);
+    }
+
+    [Fact]
     public async Task LeftClick_Past_LineEnd_Snaps_To_LineEnd ()
     {
         await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("abc"));
