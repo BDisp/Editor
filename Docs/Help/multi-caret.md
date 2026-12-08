@@ -52,6 +52,30 @@ Additional carets are backed by `TextAnchor` instances, so they track insertions
 
 Column selection matches VS Code behavior: typing over a ranged column replaces each row's selection in one undo step; short rows clamp to the real line end without writing padding; dragging left of the anchor reverses the selection direction; `Esc` or a plain click collapses back to the primary caret.
 
+Keyboard column-selection endpoints snap to grapheme boundaries. If both edges
+land on the two cells of the same emoji, that row can have a caret with an empty
+selection.
+
+For example, enter these two lines in an editable document:
+
+```text
+0123
+0😀3
+```
+
+Place the caret before `1`. Press **Ctrl+Shift+Alt+Right** once, then
+**Ctrl+Shift+Alt+Down** once. The first row selects `1`, while the second gets
+a caret before `😀`. In insert mode, typing `X` produces:
+
+```text
+0X23
+0X😀3
+```
+
+If you press plain **Right** for the first step, it advances the caret to
+column 2. The modified Down then adds a column of carets with no selection,
+so typing `X` inserts after `1`, producing `01X23` on the first row.
+
 Intentional deviations:
 
 - **D1 — mouse modifier**: VS Code starts column selection with `Shift+Alt`+drag; this editor uses **`Alt`+drag** because Windows Terminal and xterm-family terminals reserve `Shift`+drag for terminal-side forced/block selection while an app has mouse mode enabled. Configurable mouse modifiers are tracked by [tui-cs/Terminal.Gui#4888](https://github.com/tui-cs/Terminal.Gui/issues/4888).
