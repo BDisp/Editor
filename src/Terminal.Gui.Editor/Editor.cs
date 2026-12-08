@@ -1321,25 +1321,25 @@ public partial class Editor : View
     ///     traversing shorter lines (i.e. snap back to the original column on the next long-enough line).
     ///     When folds are active, navigates by visible lines so folded regions are skipped.
     /// </summary>
-    private void MoveCaretVertically (int delta)
+    private void MoveCaretVertically (int delta, bool preferTrailingAtMidpoint = false)
     {
         if (WordWrap)
         {
-            MoveCaretVerticallyWrapped (delta);
+            MoveCaretVerticallyWrapped (delta, preferTrailingAtMidpoint);
 
             return;
         }
 
         if (HasFoldedSections ())
         {
-            MoveCaretVerticallyFolded (delta);
+            MoveCaretVerticallyFolded (delta, preferTrailingAtMidpoint);
 
             return;
         }
 
         var targetLine = Math.Clamp (GetCaretLineIndex () + delta, 0, _document!.LineCount - 1);
         DocumentLine line = _document!.GetLineByNumber (targetLine + 1);
-        var targetCol = GetOrBuildDefaultVisualLine (line).GetRelativeOffset (_virtualCaretColumn);
+        var targetCol = GetOrBuildDefaultVisualLine (line).GetRelativeOffset (_virtualCaretColumn, preferTrailingAtMidpoint);
 
         // resetVirtualColumn: false keeps the sticky column intact across vertical moves.
         SetCaretOffset (line.Offset + targetCol, false);
@@ -1349,7 +1349,7 @@ public partial class Editor : View
     ///     Fold-aware vertical caret movement. Navigates by visible-line index so folded regions
     ///     are treated as a single line and skipped over.
     /// </summary>
-    private void MoveCaretVerticallyFolded (int delta)
+    private void MoveCaretVerticallyFolded (int delta, bool preferTrailingAtMidpoint)
     {
         List<int> visibleLines = GetVisibleLineNumbers ();
         var currentIndex = GetCaretVisibleLineIndex ();
@@ -1362,12 +1362,12 @@ public partial class Editor : View
 
         var targetLineNumber = visibleLines[targetIndex];
         DocumentLine line = _document!.GetLineByNumber (targetLineNumber);
-        var targetCol = GetOrBuildDefaultVisualLine (line).GetRelativeOffset (_virtualCaretColumn);
+        var targetCol = GetOrBuildDefaultVisualLine (line).GetRelativeOffset (_virtualCaretColumn, preferTrailingAtMidpoint);
 
         SetCaretOffset (line.Offset + targetCol, false);
     }
 
-    private void MoveCaretVerticallyWrapped (int delta)
+    private void MoveCaretVerticallyWrapped (int delta, bool preferTrailingAtMidpoint)
     {
         List<WrapMapEntry> map = GetWrapMap ();
         var currentRow = GetCaretWrapRow ();
@@ -1387,7 +1387,7 @@ public partial class Editor : View
 
         // Resolve the virtual column within this segment.
         var segText = text.Substring (seg.StartOffset, seg.Length);
-        var localOffset = ComputeRelativeOffsetDirect (segText, _virtualCaretColumn);
+        var localOffset = ComputeRelativeOffsetDirect (segText, _virtualCaretColumn, preferTrailingAtMidpoint);
 
         SetCaretOffset (line.Offset + seg.StartOffset + localOffset, false);
     }
@@ -1450,7 +1450,7 @@ public partial class Editor : View
             }
 
             DocumentLine line = _document.GetLineByNumber (visibleLines[targetIndex]);
-            targetOffset = line.Offset + GetOrBuildDefaultVisualLine (line).GetRelativeOffset (targetVisualColumn);
+            targetOffset = line.Offset + GetOrBuildDefaultVisualLine (line).GetRelativeOffset (targetVisualColumn, false);
 
             return true;
         }
@@ -1463,7 +1463,7 @@ public partial class Editor : View
         }
 
         DocumentLine line2 = _document.GetLineByNumber (targetLineIndex + 1);
-        targetOffset = line2.Offset + GetOrBuildDefaultVisualLine (line2).GetRelativeOffset (targetVisualColumn);
+        targetOffset = line2.Offset + GetOrBuildDefaultVisualLine (line2).GetRelativeOffset (targetVisualColumn, false);
 
         return true;
     }
@@ -1700,7 +1700,7 @@ public partial class Editor : View
     ///     without allocating a <see cref="TextDocument" />. Inverse of
     ///     <see cref="ComputeVisualColumnDirect" />.
     /// </summary>
-    private int ComputeRelativeOffsetDirect (string segmentText, int targetVisualColumn)
+    private int ComputeRelativeOffsetDirect (string segmentText, int targetVisualColumn, bool preferTrailingAtMidpoint = false)
     {
         var visualCol = 0;
         var logicalCol = 0;
@@ -1721,6 +1721,12 @@ public partial class Editor : View
 
             if (visualCol + width > targetVisualColumn)
             {
+                if (preferTrailingAtMidpoint && grapheme != "\t"
+                    && targetVisualColumn - visualCol >= visualCol + width - targetVisualColumn)
+                {
+                    return logicalCol + grapheme.Length;
+                }
+
                 return logicalCol;
             }
 

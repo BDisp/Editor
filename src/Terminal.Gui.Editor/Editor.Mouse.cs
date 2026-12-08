@@ -13,10 +13,8 @@ public partial class Editor
 
     private DragMode _dragMode;
     private Point _mousePressPosition;
-    private int _mousePressDragOffset;
     private bool _mouseDragStarted;
     private bool _mousePressActive;
-    private bool _mousePressExtendsSelection;
 
     /// <inheritdoc />
     protected override bool OnMouseEvent (Mouse mouse)
@@ -97,19 +95,10 @@ public partial class Editor
                         return true;
                     }
 
-                    // Resolve the endpoint before moving the caret, which can scroll the viewport.
-                    var endpoint = MousePositionToOffset (pos, true);
-
-                    if (!_mouseDragStarted && !_mousePressExtendsSelection)
-                    {
-                        ClearSelection ();
-                        CaretOffset = _mousePressDragOffset;
-                    }
-
                     _mouseDragStarted = true;
 
                     // Route through the selection helper so SelectionChanged fires only on real changes.
-                    ExtendCaretTo (endpoint);
+                    ExtendCaretTo (MousePositionToOffset (pos));
 
                     return true;
             }
@@ -128,7 +117,6 @@ public partial class Editor
             _mousePressPosition = pos;
             _mouseDragStarted = false;
             _mousePressActive = true;
-            _mousePressExtendsSelection = shift;
 
             // Alt (not VS Code's Shift+Alt): Windows Terminal eats Shift+drag for its own
             // forced/block selection while the app has mouse mode on, so Shift+Alt+drag never
@@ -154,7 +142,6 @@ public partial class Editor
                 _dragMode = DragMode.Select;
                 ClearAdditionalCarets ();
                 ClearSelection ();
-                _mousePressDragOffset = MousePositionToOffset (pos, true);
                 CaretOffset = MousePositionToOffset (pos);
             }
 
@@ -175,7 +162,6 @@ public partial class Editor
         _dragMode = DragMode.Select;
         _mousePressActive = false;
         _mouseDragStarted = false;
-        _mousePressExtendsSelection = false;
         App?.Mouse.UngrabMouse ();
 
         return true;
@@ -185,7 +171,7 @@ public partial class Editor
     ///     Converts a viewport-relative <see cref="Point" /> into a clamped document offset. Mouse events
     ///     past the end of a line snap to that line's end; clicks below the last line snap to the last line.
     /// </summary>
-    private int MousePositionToOffset (Point viewPos, bool preferTrailingAtMidpoint = false)
+    private int MousePositionToOffset (Point viewPos)
     {
         if (_document is null || _document.LineCount == 0)
         {
@@ -196,12 +182,12 @@ public partial class Editor
 
         if (WordWrap)
         {
-            return MousePositionToOffsetWrapped (viewPos, col, preferTrailingAtMidpoint);
+            return MousePositionToOffsetWrapped (viewPos, col);
         }
 
         if (!Multiline)
         {
-            return MousePositionToOffsetFlat (col, preferTrailingAtMidpoint);
+            return MousePositionToOffsetFlat (col);
         }
 
         // Map viewport row to document line via visible-line list (respects folding).
@@ -209,7 +195,7 @@ public partial class Editor
         var visibleIndex = Math.Clamp (Viewport.Y + viewPos.Y, 0, visibleLines.Count - 1);
         var lineNumber = visibleLines[visibleIndex];
         DocumentLine line = _document.GetLineByNumber (lineNumber);
-        var colInLine = GetOrBuildDefaultVisualLine (line).GetRelativeOffset (col, preferTrailingAtMidpoint);
+        var colInLine = GetOrBuildDefaultVisualLine (line).GetRelativeOffset (col, false);
 
         return line.Offset + colInLine;
     }
@@ -219,7 +205,7 @@ public partial class Editor
     ///     visible lines and their newline glyphs. Ensures clicks on the ⏎ glyph snap to the
     ///     start of the delimiter (end of line text).
     /// </summary>
-    private int MousePositionToOffsetFlat (int flatCol, bool preferTrailingAtMidpoint)
+    private int MousePositionToOffsetFlat (int flatCol)
     {
         List<int> visibleLines = GetVisibleLineNumbers ();
         var accumulatedCol = 0;
@@ -233,7 +219,7 @@ public partial class Editor
             if (flatCol < lineVisualEnd || idx == visibleLines.Count - 1)
             {
                 // The click is within this line's visual span (or this is the last line).
-                var colInLine = lineVisual.GetRelativeOffset (flatCol - accumulatedCol, preferTrailingAtMidpoint);
+                var colInLine = lineVisual.GetRelativeOffset (flatCol - accumulatedCol, false);
 
                 return line.Offset + colInLine;
             }
@@ -256,7 +242,7 @@ public partial class Editor
     ///     resolve the visual row to a specific segment within a document line, then computes the
     ///     offset within that segment.
     /// </summary>
-    private int MousePositionToOffsetWrapped (Point viewPos, int col, bool preferTrailingAtMidpoint)
+    private int MousePositionToOffsetWrapped (Point viewPos, int col)
     {
         List<WrapMapEntry> map = GetWrapMap ();
 
@@ -280,7 +266,7 @@ public partial class Editor
         // the segment boundary instead.
         CellVisualLine visualLine = BuildVisualLineForSegment (line, seg.StartOffset, segText);
         var offsetInLine = Math.Min (
-            visualLine.GetRelativeOffset (col, preferTrailingAtMidpoint),
+            visualLine.GetRelativeOffset (col, false),
             seg.StartOffset + seg.Length);
 
         return line.Offset + offsetInLine;

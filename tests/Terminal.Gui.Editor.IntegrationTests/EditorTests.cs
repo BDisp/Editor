@@ -103,16 +103,42 @@ public class EditorTests
         Assert.Equal (line3Start + 3, afterSecondDown);
     }
 
-    [Fact]
-    public async Task CursorDown_AtWideGraphemeMidpoint_LandsAfterGrapheme ()
+    [Theory]
+    [InlineData (1, 1)]
+    [InlineData (2, 1)]
+    [InlineData (3, 3)]
+    public async Task CursorUpAndDown_TargetSameWideGraphemeFromEitherCell (int column, int targetOffset)
     {
-        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("abc\na😀b"));
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("0123\n0😀3\n0123"));
         fx.Top.Editor.SetFocus ();
-        fx.Top.Editor.CaretOffset = 2;
+        fx.Top.Editor.CaretOffset = column;
 
         fx.Injector.InjectKey (Key.CursorDown, Direct);
 
-        Assert.Equal ("abc\na😀".Length, fx.Top.Editor.CaretOffset);
+        Assert.Equal (5 + targetOffset, fx.Top.Editor.CaretOffset);
+
+        fx.Injector.InjectKey (Key.CursorDown, Direct);
+
+        Assert.Equal (10 + column, fx.Top.Editor.CaretOffset);
+
+        fx.Injector.InjectKey (Key.CursorUp, Direct);
+
+        Assert.Equal (5 + targetOffset, fx.Top.Editor.CaretOffset);
+    }
+
+    [Theory]
+    [InlineData (false)]
+    [InlineData (true)]
+    public async Task ShiftDown_AtWideGraphemeMidpoint_SelectsWholeGrapheme (bool wordWrap)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("0123\n0😀3"));
+        fx.Top.Editor.WordWrap = wordWrap;
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.CaretOffset = 2;
+
+        fx.Injector.InjectKey (Key.CursorDown.WithShift, Direct);
+
+        Assert.Equal ("23\n0😀", fx.Top.Editor.SelectedText);
     }
 
     [Fact]

@@ -66,26 +66,30 @@ public class EditorMouseTests
     [Theory]
     [InlineData ("😀")]
     [InlineData ("👩‍💻")]
-    public async Task DragAcrossWideGrapheme_SelectsAndClearsAtCellMidpoint (string grapheme)
+    public async Task DragAcrossWideGrapheme_SelectsOnlyAfterCrossingItsBoundary (string grapheme)
     {
         await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ($"a{grapheme}"));
 
         InjectPress (fx, new Point (2, 0));
         InjectDrag (fx, new Point (1, 0), 20);
-        Assert.Equal (grapheme, fx.Top.Editor.SelectedText);
+        Assert.False (fx.Top.Editor.HasSelection);
         InjectDrag (fx, new Point (2, 0), 40);
         Assert.False (fx.Top.Editor.HasSelection);
 
         InjectRelease (fx, new Point (2, 0), 60);
         InjectPress (fx, new Point (1, 0), 80);
         InjectDrag (fx, new Point (2, 0), 100);
+        Assert.False (fx.Top.Editor.HasSelection);
+        InjectDrag (fx, new Point (3, 0), 120);
         Assert.Equal (grapheme, fx.Top.Editor.SelectedText);
+        InjectDrag (fx, new Point (2, 0), 140);
+        Assert.False (fx.Top.Editor.HasSelection);
     }
 
     [Theory]
     [InlineData ("👩‍💻")]
     [InlineData ("😀")]
-    public async Task LeftDrag_AcrossWideGrapheme_ResolvesEndpointBeforeCaretScroll (string grapheme)
+    public async Task LeftDrag_FromWideGraphemeInNarrowViewport_SelectsOnlyPrecedingText (string grapheme)
     {
         await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ($"a{grapheme}b"), 3, 3);
 
@@ -94,16 +98,19 @@ public class EditorMouseTests
         Assert.Equal (0, fx.Top.Editor.Viewport.X);
 
         InjectDrag (fx, new Point (1, 0), 20);
-
-        Assert.Equal (grapheme, fx.Top.Editor.SelectedText);
+        Assert.False (fx.Top.Editor.HasSelection);
         Assert.Equal (1, fx.Top.Editor.CaretOffset);
+
+        InjectDrag (fx, new Point (0, 0), 40);
+        Assert.Equal ("a", fx.Top.Editor.SelectedText);
+        Assert.Equal (0, fx.Top.Editor.CaretOffset);
     }
 
     [Theory]
-    [InlineData (2, 0, 2, 1, "b\nc😀")]
-    [InlineData (2, 1, 2, 0, "b\nc😀")]
-    [InlineData (2, 0, 3, 1, "b\nc😀")]
-    [InlineData (2, 1, 1, 0, "👩‍💻b\nc😀")]
+    [InlineData (2, 0, 2, 1, "👩‍💻b\nc")]
+    [InlineData (2, 1, 2, 0, "👩‍💻b\nc")]
+    [InlineData (2, 0, 3, 1, "👩‍💻b\nc😀")]
+    [InlineData (2, 1, 1, 0, "👩‍💻b\nc")]
     public async Task MultilineDrag_FromWideGrapheme_UsesRowMovementAndDestinationWidths (
         int pressColumn,
         int pressRow,
@@ -138,7 +145,7 @@ public class EditorMouseTests
         InjectPress (fx, new Point (2, 0));
         InjectDrag (fx, new Point (2, 1), 20);
 
-        Assert.Equal ("b\nc😀", fx.Top.Editor.SelectedText);
+        Assert.Equal ("👩‍💻b\nc", fx.Top.Editor.SelectedText);
         fx.Render ();
         AnsiSnapshot.Verify (fx.Driver, nameof (MultilineDrag_AcrossWideGraphemes_RendersWholeGraphemesSelected));
     }
