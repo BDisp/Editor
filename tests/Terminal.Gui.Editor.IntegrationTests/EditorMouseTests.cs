@@ -107,6 +107,52 @@ public class EditorMouseTests
     }
 
     [Theory]
+    [InlineData ("x", 1, 2)]
+    [InlineData ("😀", 1, 3)]
+    [InlineData ("😀", 2, 3)]
+    [InlineData ("👩‍💻", 1, 3)]
+    [InlineData ("👩‍💻", 2, 3)]
+    public async Task ReadOnly_LeftButtonDrag_SelectsAtGraphemeBoundaries (
+        string grapheme,
+        int pressColumn,
+        int endColumn)
+    {
+        var text = $"a{grapheme}b";
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost (text));
+        fx.Top.Editor.ReadOnly = true;
+        Point press = new (pressColumn, 0);
+
+        InjectPress (fx, press);
+        Assert.Equal (1, fx.Top.Editor.CaretOffset);
+        Assert.False (fx.Top.Editor.HasSelection);
+
+        InjectDrag (fx, new Point (0, 0), 20);
+        Assert.Equal ("a", fx.Top.Editor.SelectedText);
+
+        InjectDrag (fx, press, 40);
+        Assert.False (fx.Top.Editor.HasSelection);
+
+        Point end = new (endColumn, 0);
+        InjectDrag (fx, end, 60);
+        InjectRelease (fx, end, 80);
+
+        Assert.Equal (grapheme, fx.Top.Editor.SelectedText);
+        Assert.Equal (1 + grapheme.Length, fx.Top.Editor.CaretOffset);
+
+        Point lineEnd = new (endColumn + 1, 0);
+        InjectPress (fx, lineEnd, 100);
+        Assert.Equal (text.Length, fx.Top.Editor.CaretOffset);
+        Assert.False (fx.Top.Editor.HasSelection);
+
+        InjectDrag (fx, press, 120);
+        InjectRelease (fx, press, 140);
+
+        Assert.Equal ($"{grapheme}b", fx.Top.Editor.SelectedText);
+        Assert.Equal (1, fx.Top.Editor.CaretOffset);
+        Assert.Equal (text, fx.Top.Editor.Document!.Text);
+    }
+
+    [Theory]
     [InlineData (2, 0, 2, 1, "👩‍💻b\nc")]
     [InlineData (2, 1, 2, 0, "👩‍💻b\nc")]
     [InlineData (2, 0, 3, 1, "👩‍💻b\nc😀")]
