@@ -17,6 +17,11 @@ Place multiple carets in the document and type, delete, or press Enter at all of
 
 The primary caret (the one controlled by normal navigation keys) is never removed by Ctrl+Click.
 
+Plain arrow keys move only the primary caret. Additional carets stay at their
+document offsets until dismissed or merged. If the primary caret lands on an
+additional caret, they merge into one caret at that offset. Press **Escape** or
+plain-click in the editor to dismiss all remaining additional carets.
+
 ## Editing with multiple carets
 
 Once two or more carets are active, the following operations apply at every caret position simultaneously:

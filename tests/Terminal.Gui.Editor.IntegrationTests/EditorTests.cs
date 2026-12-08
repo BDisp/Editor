@@ -458,6 +458,29 @@ public class EditorTests
     }
 
     [Fact]
+    public async Task PlainRight_MovesOnlyPrimaryCaret_AndMergesOnContact ()
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("abcd"));
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.CaretOffset = 0;
+        fx.Top.Editor.ToggleCaretAt (2);
+
+        fx.Injector.InjectKey (Key.CursorRight, Direct);
+
+        Assert.Equal (1, fx.Top.Editor.CaretOffset);
+        Assert.Equal (2, Assert.Single (fx.Top.Editor.AdditionalCaretOffsets));
+
+        fx.Injector.InjectKey (Key.CursorRight, Direct);
+
+        Assert.Equal (2, fx.Top.Editor.CaretOffset);
+        Assert.Empty (fx.Top.Editor.AdditionalCaretOffsets);
+
+        fx.Injector.InjectKey (Key.X, Direct);
+
+        Assert.Equal ("abxcd", fx.Top.Editor.Document!.Text);
+    }
+
+    [Fact]
     public async Task Esc_Dismisses_MultiCaret_And_Down_Can_Move_Past_Previous_Block ()
     {
         await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("abcd\nabcd\nabcd\nabcd"));
