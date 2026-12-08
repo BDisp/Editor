@@ -148,6 +148,26 @@ public class EditorSelectionTests
         Assert.Equal (5, fx.Top.Editor.SelectionEnd);
     }
 
+    [Theory]
+    [InlineData (false, false)]
+    [InlineData (false, true)]
+    [InlineData (true, false)]
+    [InlineData (true, true)]
+    public async Task PlainHomeOrEnd_ClearsSelectionAfterShiftHomeOrEnd (bool shiftEnd, bool plainEnd)
+    {
+        await using AppFixture<EditorTestHost> fx = new (() => new EditorTestHost ("first\nalpha\nlast"));
+        fx.Top.Editor.SetFocus ();
+        fx.Top.Editor.CaretOffset = "first\nal".Length;
+
+        fx.Injector.InjectKey (shiftEnd ? Key.End.WithShift : Key.Home.WithShift, Direct);
+        Assert.True (fx.Top.Editor.HasSelection);
+
+        fx.Injector.InjectKey (plainEnd ? Key.End : Key.Home, Direct);
+
+        Assert.False (fx.Top.Editor.HasSelection);
+        Assert.Equal (plainEnd ? "first\nalpha".Length : "first\n".Length, fx.Top.Editor.CaretOffset);
+    }
+
     [Fact]
     public async Task ShiftHome_Extends_To_Line_Start ()
     {
